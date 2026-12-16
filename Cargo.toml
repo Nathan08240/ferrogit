@@ -5,3 +5,6 @@ edition = "2021"
 
 [dependencies]
 git2 = { version = "0.20", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

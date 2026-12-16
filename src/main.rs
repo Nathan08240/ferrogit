@@ -1,14 +1,26 @@
-use git2::{Repository, StatusOptions};
+use ferrogit::Depot;
 
 fn main() -> Result<(), git2::Error> {
-    let path = std::env::args().nth(1).unwrap_or_else(|| ".".into());
-    let repo = Repository::open(path)?;
-    let head = repo.head()?;
-    println!("branche : {}", head.shorthand().unwrap_or("?"));
-    let mut opts = StatusOptions::new();
-    opts.include_untracked(true);
-    for e in repo.statuses(Some(&mut opts))?.iter() {
-        println!("{:?} {}", e.status(), e.path().unwrap_or("?"));
+    let mut args = std::env::args().skip(1);
+    let cmd = args.next().unwrap_or_else(|| "statut".into());
+    let d = Depot::ouvrir(args.next().unwrap_or_else(|| ".".into()))?;
+    match cmd.as_str() {
+        "log" => {
+            for c in d.historique(20)? {
+                println!("{} {} {}", c.id, c.auteur, c.titre);
+            }
+        }
+        "branches" => {
+            for b in d.branches()? {
+                println!("{} {}", if b.courante { "*" } else { " " }, b.nom);
+            }
+        }
+        _ => {
+            println!("branche : {}", d.branche_courante().unwrap_or_default());
+            for f in d.statut()? {
+                println!("{:?} / {:?}  {}", f.index, f.arbre, f.chemin);
+            }
+        }
     }
     Ok(())
 }
